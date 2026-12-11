@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Umrah Travel Simulator 3D • Ayham Mohammed Adyan</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans, JetBrains Mono, Noto Naskh Arabic & Noto Sans Bengali -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Naskh+Arabic:wght@600;700&family=Noto+Sans+Bengali:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --slate-navy: #070d19;
+            --aviation-glass: rgba(11, 20, 38, 0.78);
+            --gold-accent: #d4af37;
+            --gold-bright: #f3d26b;
+            --emerald-accent: #10b981;
+            --sky-accent: #38bdf8;
+            --ivory: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--slate-navy);
+            color: var(--ivory);
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .arabic-text {
+            font-family: 'Noto Naskh Arabic', serif;
+            direction: rtl;
+        }
+
+        .bengali-text {
+            font-family: 'Noto Sans Bengali', sans-serif;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            touch-action: none;
+            cursor: grab;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .glass-panel {
+            background: var(--aviation-glass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(212, 175, 55, 0.28);
+            box-shadow: 0 16px 36px rgba(2, 6, 23, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+        }
+
+        .gold-btn {
+            background: linear-gradient(135deg, #f3d26b 0%, #d4af37 55%, #b48c20 100%);
+            color: #070d19;
+            font-weight: 800;
+            box-shadow: 0 8px 22px rgba(212, 175, 55, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+            transition: transform 0.14s ease, box-shadow 0.18s ease, filter 0.14s ease;
+        }
+
+        .gold-btn:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.04);
+            box-shadow: 0 12px 26px rgba(212, 175, 55, 0.5);
+        }
+
+        .gold-btn:active {
+            transform: scale(0.97);
+        }
+
+        .nusuk-pass-visual {
+            background: linear-gradient(135deg, #071b24 0%, #0b332e 55%, #071b24 100%);
+            border: 1px solid rgba(16, 185, 129, 0.55);
+            box-shadow: 0 12px 28px rgba(2, 6, 23, 0.5);
+        }
+
+        .boarding-pass-visual {
+            background: linear-gradient(135deg, #0b1426 0%, #112240 60%, #091d2e 100%);
+            border: 1px solid rgba(56, 189, 248, 0.42);
+            box-shadow: 0 12px 28px rgba(2, 6, 23, 0.5);
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(7, 13, 25, 0.45);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(212, 175, 55, 0.5);
+            border-radius: 10px;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.5); }
+            50% { box-shadow: 0 0 0 10px rgba(212, 175, 55, 0); }
+        }
+
+        .pulse-cta {
+            animation: pulseGlow 2.2s infinite;
+        }
+
+        @keyframes quickFadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-panel {
+            animation: quickFadeIn 0.16s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Three.js Viewport -->
+    <div id="canvas-container"></div>
+
+    <!-- ======================================================================
+         TOP HUD BAR (PILGRIM PROFILE, STAGE, OBJECTIVE, WALLET, PHRASEBOOK)
+         ====================================================================== -->
+    <header id="game-hud" class="fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 pointer-events-none flex flex-col gap-2">
+        <div class="max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-2">
+            
+            <!-- Stage & Personalized Objective Pill -->
+            <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-3 pointer-events-auto max-w-xl">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-300/25 to-amber-500/15 border border-amber-400/50 flex items-center justify-center text-amber-300 font-black text-lg shrink-0" id="hud-stage-badge">
+                    1
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-[11px] uppercase tracking-wider text-emerald-400 font-bold" id="hud-location-label">
+                            Stage 1 of 4 • Dhaka (DAC)
+                        </span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#d4af37]/15 border border-[#d4af37]/35 text-[#f3d26b] font-semibold truncate">
+                            Ayham Mohammed Adyan
+                        </span>
+                    </div>
+                    <div class="text-sm sm:text-base font-extrabold text-white leading-tight truncate" id="hud-objective-text">
+                        Walk to Dhaka (DAC) Departure Gate for flight to Madinah (MED)
+                    </div>
+                </div>
+            </div>
+
+            <!-- Travel Readiness Score & Quick Action Buttons -->
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <!-- Readiness Score -->
+                <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3">
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Readiness</div>
+                        <div class="text-base sm:text-lg font-extrabold text-[#f3d26b] tabular-nums font-mono-code" id="hud-score">100 pts</div>
+                    </div>
+                    <div class="h-7 w-[1px] bg-white/10"></div>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Reps</div>
+                        <div class="text-sm font-extrabold text-white tabular-nums font-mono-code" id="hud-progress">0 / 7</div>
+                    </div>
+                </div>
+
+                <!-- Quick Rep Button (Instant Fun / Fast Test) -->
+                <button id="btn-test-step" class="gold-btn rounded-2xl px-3.5 py-2.5 flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer" title="Jump straight to current checkpoint prompt">
+                    <span>⚡</span>
+                    <span>Quick Rep</span>
+                </button>
+
+                <!-- Photo & Message Memory Log Toggle -->
+                <button id="btn-toggle-memories" class="glass-panel hover:bg-slate-800/80 rounded-2xl px-3.5 py-2.5 flex items-center gap-2 text-xs sm:text-sm font-bold text-[#f3d26b] transition active:scale-95 cursor-pointer" title="Photo & Message Memory Log">
+                    <span>📸</span>
+                    <span class="hidden md:inline">Photos & Notes</span>
+                    <span id="hud-memory-count" class="px-1.5 py-0.5 rounded-md bg-[#d4af37]/20 text-[10px] font-mono-code text-[#f3d26b]">0/6</span>
+                </button>
+
+                <!-- Arabic Phrasebook Toggle -->
+                <button id="btn-toggle-phrasebook" class="glass-panel hover:bg-slate-800/80 rounded-2xl px-3.5 py-2.5 flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-300 transition active:scale-95 cursor-pointer" title="Arabic Survival Phrasebook">
+                    <span>📖</span>
+                    <span class="hidden md:inline">Phrasebook</span>
+                </button>
+
+                <!-- Digital Travel Wallet Drawer Toggle -->
+                <button id="btn-toggle-wallet" class="glass-panel hover:bg-slate-800/80 rounded-2xl px-3.5 py-2.5 flex items-center gap-2 text-xs sm:text-sm font-bold text-[#f3d26b] transition active:scale-95 cursor-pointer">
+                    <span>🪪</span>
+                    <span class="hidden sm:inline">Travel Wallet</span>
+                </button>
+
+                <!-- Sound Toggle -->
+                <button id="btn-toggle-sound" class="glass-panel hover:bg-slate-800/80 rounded-2xl p-2.5 text-slate-200 transition active:scale-95 cursor-pointer" title="Toggle Sound">
+                    <svg id="icon-sound-on" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    </svg>
+                    <svg id="icon-sound-off" class="w-5 h-5 hidden text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Stage Step Progress Bar -->
+        <div class="max-w-7xl mx-auto w-full">
+            <div class="w-full h-1.5 bg-slate-900/80 rounded-full overflow-hidden border border-white/5">
+                <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 via-[#f3d26b] to-[#d4af37] transition-all duration-300" style="width: 8%;"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ======================================================================
+         DIGITAL TRAVEL WALLET MODAL (PERSONALIZED FOR PROF. DR. K. M. RAFIQUL ISLAM SHETU)
+         ====================================================================== -->
+    <div id="wallet-drawer" class="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-md hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel rounded-3xl max-w-2xl w-full p-5 sm:p-6 relative animate-panel">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+                <div>
+                    <div class="text-[11px] uppercase tracking-widest text-[#f3d26b] font-extrabold">Travel Pass & e-Passport</div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-white">
+                        Ayham Mohammed Adyan
+                    </h2>
+                    <p class="text-xs text-slate-300">Dhaka (DAC) → Madinah (MED) → Makkah HSR → Jeddah (KAIA) → Dhaka (DAC)</p>
+                </div>
+                <button id="btn-close-wallet" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white font-bold cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- 1. Nusuk App QR Permit & Haramain Rail e-Ticket -->
+                <div class="nusuk-pass-visual rounded-2xl p-4 flex flex-col justify-between relative overflow-hidden">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <div class="text-[11px] font-extrabold tracking-wide text-emerald-300 uppercase">Nusuk Official App</div>
+                            <div class="text-xs font-bold text-[#f3d26b]">Madinah • Makkah • Haramain Pass</div>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full bg-slate-950/80 border border-emerald-400/50 text-[10px] font-bold text-emerald-300 shrink-0" id="wallet-nusuk-status">
+                            READY TO SCAN
+                        </span>
+                    </div>
+                    <div class="my-3 flex items-center justify-between bg-white/95 rounded-xl p-3 text-slate-900">
+                        <div class="min-w-0 pr-2">
+                            <div class="text-[10px] font-extrabold uppercase text-emerald-800">Madinah • Makkah HSR • KAIA</div>
+                            <div class="font-mono-code text-xs font-bold tracking-wider">HHR-9042-ADYAN</div>
+                            <div class="text-[10px] text-slate-600 font-semibold truncate">Ayham Mohammed Adyan</div>
+                        </div>
+                        <!-- Crisp Inline SVG QR Code -->
+                <!-- 2. Flight & Delay Voucher (DAC -> MED / KAIA -> DAC) -->
+                <div class="boarding-pass-visual rounded-2xl p-4 flex flex-col justify-between">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <div class="text-[11px] font-extrabold tracking-wide text-sky-300 uppercase">Route Itinerary • DAC / MED / KAIA</div>
+                            <div class="text-xs font-bold text-white">DAC → MED • KAIA (Gate B12) → DAC</div>
+                        </div>
+                        <span class="text-[10px] bg-sky-500/15 border border-sky-400/40 text-sky-200 px-2.5 py-0.5 rounded-full font-bold shrink-0" id="wallet-voucher-badge">
+                            NO VOUCHER YET
+                        </span>
+                    </div>
+                    <div class="my-3 bg-slate-950/55 border border-white/10 rounded-xl p-2.5 space-y-1 text-xs">
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Passenger:</span>
+                            <span class="font-bold text-white">Ayham Mohammed Adyan</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Document:</span>
+                            <span class="font-bold text-emerald-300">Bangladesh e-Passport ✓</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Meal Voucher:</span>
+                            <span class="font-bold text-[#f3d26b]" id="wallet-voucher-detail">Pending KAIA Gate B12 Check</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center text-[11px] text-slate-300 font-mono-code">
+                        <span>LEG <strong class="text-white">DAC-MED</strong></span>
+                        <span>HSR <strong class="text-emerald-300">STATION</strong></span>
+                        <span>RET <strong class="text-sky-300">KAIA-DAC</strong></span>
+                    </div>
+                </div>
+
+                <!-- 2. Boarding Pass & Delay Food Voucher -->
+                <div class="boarding-pass-visual rounded-2xl p-4 flex flex-col justify-between">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <div class="text-[11px] font-extrabold tracking-wide text-sky-300 uppercase">Flight Pass • SV 804</div>
+                            <div class="text-xs font-bold text-white">DAC → MED / JED → DAC</div>
+                        </div>
+                        <span class="text-[10px] bg-sky-500/15 border border-sky-400/40 text-sky-200 px-2.5 py-0.5 rounded-full font-bold shrink-0" id="wallet-voucher-badge">
+                            NO VOUCHER YET
+                        </span>
+                    </div>
+                    <div class="my-3 bg-slate-950/55 border border-white/10 rounded-xl p-2.5 space-y-1 text-xs">
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Traveler:</span>
+                            <span class="font-bold text-white">Ayham Mohammed Adyan</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Document:</span>
+                            <span class="font-bold text-emerald-300">Bangladesh e-Passport ✓</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Food Voucher:</span>
+                            <span class="font-bold text-[#f3d26b]" id="wallet-voucher-detail">Pending Jeddah Delay Check</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center text-[11px] text-slate-300 font-mono-code">
+                        <span>SEAT <strong class="text-white">14A</strong></span>
+                        <span>GATE <strong class="text-sky-300">B12</strong></span>
+                        <span>ARR <strong class="text-emerald-300">DAC T3</strong></span>
+                    </div>
+                </div>
+
+                <!-- 3. Checked Baggage & Perfume Tag (Full Width) -->
+                <div class="md:col-span-2 bg-slate-900/85 border border-[#d4af37]/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-[#d4af37]/15 border border-[#d4af37]/40 flex items-center justify-center text-xl shrink-0">
+                            🧴
+                        </div>
+                        <div>
+                            <div class="text-xs font-extrabold uppercase tracking-wider text-[#f3d26b]">Checked Baggage & Fragrance Manifest</div>
+                            <div class="text-xs sm:text-sm text-white font-semibold mt-0.5">
+                                1) Swiss Arabian Prime Musk (500ml) &nbsp;•&nbsp; 2) Al Haramain Night Explorer (500ml)
+                            </div>
+                            <div class="text-[11px] text-slate-300 mt-0.5">
+                                Aviation Rule: Containers over 100ml travel in checked hold luggage.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="shrink-0">
+                        <span id="wallet-luggage-status" class="inline-block px-3 py-1.5 rounded-xl bg-[#d4af37]/15 border border-[#d4af37]/40 text-xs font-extrabold text-[#f3d26b]">
+                            Pending Hotel Check-In
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         PHOTO & MESSAGE MEMORY LOG MODAL
+         ====================================================================== -->
+    <div id="memories-modal" class="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-md hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel rounded-3xl max-w-3xl w-full p-5 sm:p-6 relative animate-panel">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+                <div>
+                    <div class="text-[11px] uppercase tracking-widest text-[#f3d26b] font-extrabold">Visual Snapshots & Travel Notes</div>
+                    <h2 class="text-lg sm:text-xl font-black text-white">
+                        Ayham Mohammed Adyan • Journey Photo & Message Log
+                    </h2>
+                </div>
+                <button id="btn-close-memories" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white font-bold cursor-pointer">
+                    ✕
+                </button>
+            </div>
+            <div id="memories-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-h-[68vh] overflow-y-auto pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         INTERACTIVE ARABIC PHRASEBOOK MODAL
+         ====================================================================== -->
+    <div id="phrasebook-modal" class="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-md hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel rounded-3xl max-w-2xl w-full p-5 sm:p-6 relative animate-panel">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+                <div>
+                    <div class="text-[11px] uppercase tracking-widest text-emerald-300 font-extrabold">Practiced Umrah Survival Reps</div>
+                    <h2 class="text-lg sm:text-xl font-black text-white">Arabic Airport & Transit Phrasebook</h2>
+                </div>
+                <button id="btn-close-phrasebook" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white font-bold cursor-pointer">
+                    ✕
+                </button>
+            </div>
+            <div id="phrasebook-list" class="space-y-3 max-h-[65vh] overflow-y-auto pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         FLOATING PROXIMITY PROMPT (WHEN NEAR A 3D CHECKPOINT)
+         ====================================================================== -->
+    <div id="proximity-prompt" class="fixed bottom-28 sm:bottom-24 left-1/2 -translate-x-1/2 z-20 hidden pointer-events-auto">
+        <button id="btn-interact" class="gold-btn pulse-cta px-6 py-3.5 rounded-2xl text-sm sm:text-base flex items-center gap-2.5 cursor-pointer">
+            <span>💬</span>
+            <span id="proximity-label">Interact with Counter</span>
+            <span class="hidden sm:inline-block text-xs bg-black/20 px-2 py-0.5 rounded-md font-mono">[E / ENTER]</span>
+        </button>
+    </div>
+
+    <!-- ======================================================================
+         INTERACTIVE ROLEPLAY & DECISION DIALOGUE MODAL
+         ====================================================================== -->
+    <div id="dialogue-modal" class="fixed inset-0 z-30 bg-black/65 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-3 sm:p-6">
+        <div class="glass-panel rounded-3xl max-w-2xl w-full p-5 sm:p-6 max-h-[88vh] overflow-y-auto shadow-2xl border-amber-400/50 animate-panel">
+            <!-- Header -->
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-amber-400/20 border border-amber-400/50 flex items-center justify-center text-2xl shrink-0" id="dlg-npc-icon">
+                        🛂
+                    </div>
+                    <div>
+                        <div class="text-[11px] uppercase tracking-wider text-amber-300 font-bold" id="dlg-stage-tag">Checkpoint</div>
+                        <h3 class="text-base sm:text-lg font-black text-white" id="dlg-npc-name">Airport Officer</h3>
+                    </div>
+                </div>
+                <button id="btn-speak-arabic" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0">
+                    <span>🔊</span> Listen Arabic
+                </button>
+            </div>
+
+            <!-- NPC Prompt / Scenario Box -->
+            <div class="mt-4 bg-black/40 rounded-2xl p-4 border border-white/10">
+                <div id="dlg-arabic-prompt" class="arabic-text text-xl sm:text-2xl text-amber-300 font-bold mb-1.5 leading-relaxed"></div>
+                <div id="dlg-phonetic-prompt" class="text-xs italic text-emerald-300 mb-2"></div>
+                <p id="dlg-english-prompt" class="text-sm sm:text-base text-slate-100 leading-relaxed"></p>
+            </div>
+
+            <!-- Feedback Banner (shown after selecting an option) -->
+            <div id="dlg-feedback" class="hidden mt-3 rounded-2xl p-3.5 text-sm font-medium border"></div>
+
+            <!-- Choices List -->
+            <div id="dlg-choices" class="mt-4 flex flex-col gap-2.5"></div>
+
+            <!-- Continue Button (shown after answering correctly) -->
+            <div id="dlg-continue-wrap" class="hidden mt-4 flex justify-end">
+                <button id="btn-dlg-continue" class="gold-btn px-6 py-3 rounded-2xl text-sm sm:text-base cursor-pointer">
+                    Next Step ⚡
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         DESKTOP & MOBILE ON-SCREEN CONTROLS (BOTTOM BAR)
+         ====================================================================== -->
+    <div id="controls-bar" class="fixed bottom-3 left-3 right-3 z-20 pointer-events-none flex items-end justify-between max-w-7xl mx-auto">
+        <!-- Mobile / Touch D-Pad -->
+        <div class="pointer-events-auto flex items-center gap-2 bg-black/50 backdrop-blur-md p-2 rounded-2xl border border-white/15">
+            <button id="pad-left" class="w-11 h-11 rounded-xl bg-white/10 active:bg-amber-400/40 flex items-center justify-center text-lg font-bold text-white">◀</button>
+            <div class="flex flex-col gap-1.5">
+                <button id="pad-up" class="w-11 h-11 rounded-xl bg-white/10 active:bg-amber-400/40 flex items-center justify-center text-lg font-bold text-white">▲</button>
+                <button id="pad-down" class="w-11 h-11 rounded-xl bg-white/10 active:bg-amber-400/40 flex items-center justify-center text-lg font-bold text-white">▼</button>
+            </div>
+            <button id="pad-right" class="w-11 h-11 rounded-xl bg-white/10 active:bg-amber-400/40 flex items-center justify-center text-lg font-bold text-white">▶</button>
+        </div>
+
+        <!-- Center Helper Tip -->
+        <div class="hidden lg:flex glass-panel rounded-2xl px-4 py-2.5 text-xs text-slate-300 items-center gap-3">
+            <span><strong class="text-[#f3d26b]">WASD / Arrows:</strong> Walk</span>
+            <span>•</span>
+            <span><strong class="text-[#f3d26b]">Click Floor:</strong> Walk to Spot</span>
+            <span>•</span>
+            <span><strong class="text-[#f3d26b]">Drag Screen:</strong> Orbit Camera</span>
+        </div>
+
+        <!-- Auto-Walk to Next Checkpoint Button -->
+        <button id="btn-auto-walk" class="pointer-events-auto glass-panel hover:bg-slate-800/85 rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold text-[#f3d26b] flex items-center gap-2 cursor-pointer active:scale-95">
+            <span>🧭</span>
+            <span>Guide Me</span>
+        </button>
+    </div>
+
+    <!-- ======================================================================
+         FAST, CLEAN INTRO OVERLAY (LIVE 3D SCENE VISIBLE BEHIND)
+         ====================================================================== -->
+    <div id="intro-screen" class="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-[3px] flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 text-center border-[#d4af37]/45 animate-panel">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d4af37]/15 border border-[#d4af37]/35 text-[#f3d26b] text-[11px] font-bold uppercase tracking-wider mb-2.5">
+                <span>🕋</span> DAC → MED → Makkah HSR → KAIA → DAC
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-1">
+                Umrah Travel Simulator <span class="text-[#f3d26b]">3D</span>
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-300 mb-5">
+                Ayham Mohammed Adyan • 4 Stages • 7 Reps • Kaaba & HSR
+            </p>
+            <button id="btn-start-game" class="gold-btn pulse-cta w-full py-3.5 rounded-2xl text-base cursor-pointer">
+                Start Journey →
+            </button>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         VICTORY / JOURNEY COMPLETE MODAL
+         ====================================================================== -->
+    <div id="victory-screen" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel rounded-3xl max-w-xl w-full p-6 sm:p-8 text-center border-amber-400/60 animate-panel">
+            <div class="w-16 h-16 rounded-2xl bg-amber-400/20 border border-amber-400/60 flex items-center justify-center text-3xl mx-auto mb-3">
+                🕌
+            </div>
+            <div class="bengali-text text-lg font-bold text-emerald-300 mb-1">স্বাগতম ঢাকা • Alhamdulillah!</div>
+            <h2 class="text-2xl sm:text-3xl font-black text-amber-300 mb-2">
+                Welcome Home, Ayham Mohammed Adyan
+            </h2>
+            <p class="text-xs sm:text-sm text-emerald-100 mb-5">
+                Taqabbal Allah! You completed your full circuit across Dhaka (DAC), Madinah (MED), Makkah & Haramain HSR Station, Jeddah (KAIA), and back to Dhaka (DAC).
+            </p>
+
+            <div class="grid grid-cols-2 gap-3 mb-5 text-left">
+                <div class="bg-black/45 rounded-2xl p-3.5 border border-white/10">
+                    <div class="text-[11px] uppercase text-emerald-300 font-bold">Final Readiness Score</div>
+                    <div class="text-2xl font-black text-amber-400" id="final-score">275 pts</div>
+                </div>
+                <div class="bg-black/45 rounded-2xl p-3.5 border border-white/10">
+                    <div class="text-[11px] uppercase text-emerald-300 font-bold">Travel & Arabic Reps</div>
+                    <div class="text-2xl font-black text-emerald-400" id="final-reps">7 / 7 Mastered</div>
+                </div>
+            </div>
+
+            <div class="bg-emerald-950/85 border border-emerald-500/30 rounded-2xl p-4 text-left text-xs text-emerald-100 space-y-1.5 mb-6">
+                <div class="font-bold text-amber-300 uppercase tracking-wider mb-1">Completed Route & Memory Log:</div>
+                <div>✅ Dhaka Airport (DAC) departure & 500ml perfume checked-baggage rule</div>
+                <div>✅ Madinah Airport (MED) arrival greeting & transit check</div>
+                <div>✅ Makkah Kaaba courtyard reflection & Haramain High-Speed Rail (HSR) Station QR scan</div>
+                <div>✅ Jeddah Airport (KAIA) Gate B12 Arabic boarding check & 4-hour delay food voucher</div>
+                <div>✅ Dhaka Airport (DAC) return e-Passport gate & Customs Green Channel clearance</div>
+            </div>
+
+            <button id="btn-restart-game" class="gold-btn px-8 py-3.5 rounded-2xl text-base cursor-pointer">
+                Replay 3D Umrah Journey ↻
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * UMRAH TRAVEL SIMULATOR: DHAKA -> MADINAH -> MAKKAH & JEDDAH -> DHAKA
+         * Traveler: Ayham Mohammed Adyan
+         * Self-contained 3D Three.js scene, Web Audio synthesizer, Arabic Speech Synthesis,
+         * particle celebrations, click-to-move floor raycasting, and 7 roleplay reps.
+         * ============================================================================
+         */
+
+        // ============================================================================
+        // 1. CORE THREE.JS SCENE, CAMERA, RENDERER & LIGHTING
+        // ============================================================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x070d19);
+        scene.fog = new THREE.FogExp2(0x070d19, 0.013);
+
+        const camera = new THREE.PerspectiveCamera(
+            55,
+            window.innerWidth / window.innerHeight,
+            0.1,
+            200
+        );
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 0.95);
+        hemiLight.position.set(0, 30, 0);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.25);
+        dirLight.position.set(14, 24, 16);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        dirLight.shadow.camera.near = 2;
+        dirLight.shadow.camera.far = 80;
+        const d = 28;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        scene.add(dirLight);
+
+        const envGroup = new THREE.Group();
+        scene.add(envGroup);
+
+        let floorMesh = null;
+        let stageMarkers = [];
+        const particles = [];
+
+        const state = {
+            isGameStarted: false,
+            isDialogueOpen: false,
+            isGameOver: false,
+            stageIdx: 0,
+            checkpointIdx: 0,
+            score: 100,
+            repsCompleted: 0,
+            activeCheckpoint: null,
+            autoWalk: false,
+            clickTarget: null,
+            keys: { up: false, down: false, left: false, right: false },
+            isDragging: false,
+            dragDistance: 0,
+            prevMouse: { x: 0, y: 0 },
+            cameraYaw: 0,
+            cameraPitch: 0.42
+        };
+
+        // ============================================================================
+        // 2. AUDIO & ARABIC SPEECH SYNTHESIS
+        // ============================================================================
+        const sound = {
+            enabled: true,
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        this.ctx = new AudioCtx();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+            },
+            playTone(freq, duration, type = 'sine', volume = 0.08) {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (err) {
+                    // Ignore audio autoplay restrictions
+                }
+            },
+            playSuccess() {
+                this.playTone(523.25, 0.14, 'triangle', 0.09);
+                setTimeout(() => this.playTone(659.25, 0.14, 'triangle', 0.09), 90);
+                setTimeout(() => this.playTone(783.99, 0.22, 'triangle', 0.1), 180);
+            },
+            playError() {
+                this.playTone(233.08, 0.18, 'sawtooth', 0.07);
+                setTimeout(() => this.playTone(185.0, 0.24, 'sawtooth', 0.07), 120);
+            },
+            speakArabic(text) {
+                if (!this.enabled || !text || !('speechSynthesis' in window)) return;
+                try {
+                    window.speechSynthesis.cancel();
+                    const utter = new SpeechSynthesisUtterance(text);
+                    utter.lang = 'ar-SA';
+                    utter.rate = 0.92;
+                    window.speechSynthesis.speak(utter);
+                } catch (err) {
+                    // Ignore speech synthesis errors
+                }
+            }
+        };
+
+        // ============================================================================
+        // 3. PILGRIM AVATAR, CLICK MARKER & PARTICLE HELPERS
+        // ============================================================================
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xd99b66, roughness: 0.55 });
+        const playerGroup = new THREE.Group();
+        playerGroup.position.set(0, 0, 2.8);
+
+        const bodyMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.3, 0.36, 1.15, 16),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 })
+        );
+        bodyMesh.position.y = 1.15;
+        bodyMesh.castShadow = true;
+        playerGroup.add(bodyMesh);
+
+        const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.23, 16, 16), skinMat);
+        headMesh.position.y = 1.95;
+        headMesh.castShadow = true;
+        playerGroup.add(headMesh);
+
+        const suitcaseGroup = new THREE.Group();
+        suitcaseGroup.position.set(0.55, 0.42, 0.1);
+        const suitcaseMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.45, 0.62, 0.25),
+            new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.45, roughness: 0.35 })
+        );
+        suitcaseMesh.castShadow = true;
+        suitcaseGroup.add(suitcaseMesh);
+        playerGroup.add(suitcaseGroup);
+
+        scene.add(playerGroup);
+
+        const clickMarkerRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.35, 0.52, 28),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+        );
+        clickMarkerRing.rotation.x = -Math.PI / 2;
+        clickMarkerRing.visible = false;
+        scene.add(clickMarkerRing);
+
+        function createSignTexture(title, subtitle, detail, bgHex = '#071726', accentHex = '#d4af37') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = bgHex;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = accentHex;
+            ctx.lineWidth = 8;
+            ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+
+            ctx.fillStyle = accentHex;
+            ctx.font = 'bold 42px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(title, canvas.width / 2, 82);
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 30px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText(subtitle, canvas.width / 2, 138);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '600 22px "JetBrains Mono", monospace';
+            ctx.fillText(detail, canvas.width / 2, 194);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.needsUpdate = true;
+            return tex;
+        }
+
+        function spawnCelebrationBurst(x, y, z, hexColor = 0xd4af37) {
+            const geo = new THREE.OctahedronGeometry(0.16, 0);
+            const mat = new THREE.MeshBasicMaterial({ color: hexColor });
+            for (let i = 0; i < 18; i++) {
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.set(x, y, z);
+                scene.add(mesh);
+                const angle = (Math.PI * 2 * i) / 18 + Math.random() * 0.25;
+                const speed = 2.2 + Math.random() * 3.5;
+                particles.push({
+                    mesh,
+                    vx: Math.cos(angle) * speed,
+                    vy: 3.5 + Math.random() * 3.2,
+                    vz: Math.sin(angle) * speed,
+                    life: 1.0
+                });
+            }
+        }
+
+        // ============================================================================
+        // 4. PHOTO & MESSAGE MEMORY LOG
+        // ============================================================================
+        const MEMORIES = [
+            {
+                id: 'dac_depart',
+                emoji: '🛫',
+                location: 'Dhaka (DAC)',
+                title: 'Departure Concourse & 500ml Perfume Pack',
+                note: 'Ayham Mohammed Adyan: Two 500ml bottles (Swiss Arabian Prime Musk & Al Haramain Night Explorer) secured in checked hold luggage before boarding for Madinah.'
+            },
+            {
+                id: 'med_arrive',
+                emoji: '🌴',
+                location: 'Madinah (MED)',
+                title: 'Prince Mohammad bin Abdulaziz Airport Arrival',
+                note: 'Peace and blessings upon arriving in Madinah. Greeting airport staff warmly with As-salamu alaykum.'
+            },
+            {
+                id: 'kaaba_courtyard',
+                emoji: '🕋',
+                location: 'Makkah Courtyard',
+                title: 'Sacred Kaaba & Gold Kiswah Reflection',
+                note: 'Standing in quiet awe in the courtyard facing the Kaaba before continuing along the Umrah route.'
+            },
+            {
+                id: 'hsr_station',
+                emoji: '🚄',
+                location: 'Haramain HSR Station',
+                title: 'Nusuk QR Pass & Express Rail to Jeddah',
+                note: 'Verified pass HHR-9042-ADYAN at the Haramain High-Speed Rail Station en route to King Abdulaziz International Airport.'
+            },
+            {
+                id: 'kaia_delay',
+                emoji: '🎫',
+                location: 'Jeddah (KAIA) • Gate B12',
+                title: 'Gate B12 Check & 4-Hour Delay Meal Voucher',
+                note: 'Presented boarding pass and e-Passport in Arabic, then requested a food voucher politely during the 4-hour takeoff delay.'
+            },
+            {
+                id: 'dac_return',
+                emoji: '🇧🇩',
+                location: 'Dhaka (DAC) • Welcome Home',
+                title: 'e-Passport Gate & Customs Green Channel',
+                note: 'Cleared Dhaka arrival immigration and collected checked luggage safely. Alhamdulillah for a complete journey.'
+            }
+        ];
+
+        const unlockedMemories = new Set(['dac_depart']);
+
+        function unlockMemory(id) {
+            if (id) {
+                unlockedMemories.add(id);
+                updateMemoryCounter();
+            }
+        }
+
+        function updateMemoryCounter() {
+            const el = document.getElementById('hud-memory-count');
+            if (el) {
+                el.textContent = `${unlockedMemories.size}/${MEMORIES.length}`;
+            }
+        }
+
+        function renderMemoriesGrid() {
+            const grid = document.getElementById('memories-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            MEMORIES.forEach((m) => {
+                const isUnlocked = unlockedMemories.has(m.id);
+                const card = document.createElement('div');
+                card.className = isUnlocked
+                    ? 'rounded-2xl p-4 bg-slate-900/90 border border-[#d4af37]/45 space-y-1.5'
+                    : 'rounded-2xl p-4 bg-slate-950/65 border border-white/10 opacity-65 space-y-1.5';
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-[#f3d26b]">${m.emoji} ${m.location}</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${isUnlocked ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-white/5 text-slate-400'}">
+                            ${isUnlocked ? 'CAPTURED' : 'LOCKED'}
+                        </span>
+                    </div>
+                    <div class="text-sm font-extrabold text-white">${m.title}</div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        ${isUnlocked ? m.note : 'Reach this stop on your route to unlock the snapshot and message note.'}
+                    </p>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // ============================================================================
+        // 5. FULL ROUTE STAGES & 7 PRACTICED TRAVEL / ARABIC REPS
+        // ============================================================================
+        const STAGES = [
+            {
+                id: 1,
+                shortName: 'Stage 1 of 4 • Dhaka (DAC) → Madinah (MED)',
+                skyColor: 0x071326,
+                fogColor: 0x071326,
+                floorColor: 0x132238,
+                accentColor: 0x38bdf8,
+                checkpoints: [
+                    {
+                        id: 'dac_perfume_bag',
+                        memoryId: 'dac_depart',
+                        stageTag: 'Dhaka Airport (DAC) • Baggage & Liquid Check',
+                        title: 'DAC Departure Bag Agent • 500ml Perfume Rule',
+                        icon: '🧴',
+                        color: 0x38bdf8,
+                        pos: { x: -4.5, z: -8.5 },
+                        objective: 'Walk to the DAC Departure Bag Agent regarding your two 500ml perfume bottles',
+                        arabic: 'أهلاً وسهلاً بك يا أخي، بكل لطف هل لديك سوائل تزيد عن مئة مليلتر في حقيبة اليد؟',
+                        phonetic: 'Ahlan wa sahlan bik ya akhi, bikulli lutf hal ladayka sawa\'il tazidu \'an mi\'at mililitr fi haqibat al-yad?',
+                        english: 'A warm welcome to you, brother—kindly, do you have liquids over 100ml (such as your two 500ml perfume bottles) in your carry-on bag?',
+                        choices: [
+                            {
+                                text: 'Both 500ml bottles (Prime Musk & Night Explorer) are packed safely inside my checked hold suitcase—thank you for checking!',
+                                correct: true,
+                                feedback: 'JazakAllahu khayran! Packing containers over 100ml in checked hold luggage keeps everything smooth and pleasant.'
+                            },
+                            {
+                                text: 'I will carry both 500ml glass bottles loose in my cabin carry-on bag.',
+                                correct: false,
+                                feedback: 'Kindly keep liquids over 100ml in checked hold luggage so security screening is quick and hassle-free.'
+                            }
+                        ],
+                        onComplete: () => {
+                            const lugEl = document.getElementById('wallet-luggage-status');
+                            lugEl.textContent = 'Checked Hold Secured ✓';
+                            lugEl.className = 'inline-block px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-xs font-extrabold text-emerald-300';
+                        }
+                    },
+                    {
+                        id: 'med_arrival_greeting',
+                        memoryId: 'med_arrive',
+                        stageTag: 'Madinah Airport (MED) • Arrival Greeting',
+                        title: 'MED Welcome Desk • Arriving in Madinah',
+                        icon: '🌴',
+                        color: 0x10b981,
+                        pos: { x: 4.5, z: -15.5 },
+                        objective: 'Walk to the Madinah (MED) Arrival Desk and greet the officer',
+                        arabic: 'السلام عليكم ورحمة الله وبركاته، نورت المدينة المنورة ونتمنى لك إقامة طيبة مباركة.',
+                        phonetic: 'As-salamu alaykum wa rahmatullahi wa barakatuh, nawwarta al-Madinah al-Munawwarah wa natamanna laka iqamatan tayyibatan mubarakah.',
+                        english: 'Peace and blessings of Allah be upon you—you have brightened Al-Madinah Al-Munawwarah, and we wish you a pleasant, blessed stay.',
+                        choices: [
+                            {
+                                text: 'وعليكم السلام ورحمة الله وبركاته، جزاك الله خيراً على الترحيب الجميل (Wa alaykum as-salam wa rahmatullahi wa barakatuh, jazakAllahu khayran \'ala at-tarhib al-jamil).',
+                                correct: true,
+                                feedback: 'Such a warm and gracious exchange upon arriving in Madinah!'
+                            },
+                            {
+                                text: 'Skip responding and walk past the arrival desk without greeting.',
+                                correct: false,
+                                feedback: 'Return the kind welcome with "Wa alaykum as-salam wa rahmatullahi wa barakatuh, jazakAllahu khayran."'
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 2,
+                shortName: 'Stage 2 of 4 • Makkah Kaaba & HSR Station',
+                skyColor: 0x091624,
+                fogColor: 0x091624,
+                floorColor: 0x182638,
+                accentColor: 0xd4af37,
+                checkpoints: [
+                    {
+                        id: 'makkah_kaaba_courtyard',
+                        memoryId: 'kaaba_courtyard',
+                        stageTag: 'Makkah Courtyard • Near the Kaaba',
+                        title: 'Courtyard Guide • Makkah & Kaaba Presence',
+                        icon: '🕋',
+                        color: 0xd4af37,
+                        pos: { x: -4.2, z: -9.0 },
+                        objective: 'Walk near the Kaaba courtyard and confirm your Makkah & HSR schedule',
+                        arabic: 'تقبل الله عمرتك بكل خير، هل أنت مستعد للتوجه براحة إلى محطة قطار الحرمين السريع؟',
+                        phonetic: 'TaqabbalAllahu \'umrataka bikulli khayr, hal anta musta\'iddun lit-tawajjuhi birahatin ila mahattat qitar al-Haramayn as-sari\'?',
+                        english: 'May Allah accept your Umrah with all goodness—are you ready to head comfortably toward the Haramain High-Speed Railway Station whenever you like?',
+                        choices: [
+                            {
+                                text: 'آمين وإياكم، نعم أنا جاهز للتوجه إلى محطة قطار الحرمين بكل سرور (Amin wa iyyakum, na\'am ana jahizun lit-tawajjuhi ila mahattat qitar al-Haramayn bikulli surur).',
+                                correct: true,
+                                feedback: 'Amin! Whenever you are ready, stroll over to the Haramain High-Speed Rail (HSR) Station checkpoint.'
+                            },
+                            {
+                                text: 'Leave your bags unattended in the courtyard and walk away.',
+                                correct: false,
+                                feedback: 'Keep your belongings safely with you as you get ready for the HSR Station.'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'hsr_station_qr',
+                        memoryId: 'hsr_station',
+                        stageTag: 'Haramain HSR Station • Nusuk & Rail Pass',
+                        title: 'HSR Station Gate • Pass HHR-9042-ADYAN',
+                        icon: '🚄',
+                        color: 0x10b981,
+                        pos: { x: 4.5, z: -16.5 },
+                        objective: 'Walk to the Haramain HSR Station Gate to scan your pass',
+                        arabic: 'أهلاً بك في محطة القطار، بكل لطف يرجى إبراز رمز الدخول وتذكرة القطار من فضلك.',
+                        phonetic: 'Ahlan bik fi mahattat al-qitar, bikulli lutf yurja ibraz ramz al-dukhul wa tadhkirat al-qitar min fadlik.',
+                        english: 'Welcome to the train station—kindly show your entry pass QR code and train ticket when convenient, please.',
+                        choices: [
+                            {
+                                text: 'تفضل بكل سرور، هذا رمز الدخول HHR-9042-ADYAN (Tafaddal bikulli surur, hadha ramz al-dukhul HHR-9042-ADYAN).',
+                                correct: true,
+                                feedback: 'You are all set! Wishing you a smooth and comfortable ride toward Jeddah (KAIA).'
+                            },
+                            {
+                                text: 'Say you have no ticket or pass and try to force the barrier open.',
+                                correct: false,
+                                feedback: 'Simply share your Nusuk / Haramain rail pass politely at the station gate.'
+                            }
+                        ],
+                        onComplete: () => {
+                            const ns = document.getElementById('wallet-nusuk-status');
+                            ns.textContent = 'VERIFIED ✓';
+                            ns.className = 'px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-bold text-emerald-300 shrink-0';
+                        }
+                    }
+                ]
+            },
+            {
+                id: 3,
+                shortName: 'Stage 3 of 4 • Jeddah Airport (KAIA) Gate B12',
+                skyColor: 0x081326,
+                fogColor: 0x081326,
+                floorColor: 0x13223b,
+                accentColor: 0x38bdf8,
+                checkpoints: [
+                    {
+                        id: 'kaia_gate_docs',
+                        memoryId: 'kaia_delay',
+                        stageTag: 'Jeddah Airport (KAIA) • Boarding Gate B12',
+                        title: 'KAIA Gate B12 Officer • Boarding Pass & Passport',
+                        icon: '🛂',
+                        color: 0x38bdf8,
+                        pos: { x: -4.0, z: -9.5 },
+                        objective: 'Walk to KAIA Boarding Gate B12 and present your documents',
+                        arabic: 'أهلاً بك في البوابة B12، بطاقة الصعود وجواز السفر من فضلك مع جزيل الشكر.',
+                        phonetic: 'Ahlan bik fi al-bawwabah B12, bitaqat al-su\'ud wa jawaz al-safar min fadlik ma\'a jazil ash-shukr.',
+                        english: 'Welcome to Gate B12—boarding pass and passport please, with many thanks.',
+                        choices: [
+                            {
+                                text: 'تفضل بكل لطف، هذه بطاقة الصعود وجواز السفر وشكراً لك (Tafaddal bikulli lutf, hadhihi bitaqat al-su\'ud wa jawaz al-safar wa shukran lak).',
+                                correct: true,
+                                feedback: 'Warm and courteous! The gate agent appreciates your kindness and readiness.'
+                            },
+                            {
+                                text: 'Give only a phone photo without your passport or boarding pass.',
+                                correct: false,
+                                feedback: 'Politely present both your boarding pass and passport at Gate B12.'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'kaia_delay_voucher',
+                        memoryId: 'kaia_delay',
+                        stageTag: 'Jeddah Airport (KAIA) • 4-Hour Takeoff Delay',
+                        title: 'KAIA Service Desk • Requesting a Food Voucher',
+                        icon: '🍽️',
+                        color: 0xd4af37,
+                        pos: { x: 4.5, z: -17.0 },
+                        objective: 'Walk to the KAIA Service Desk to request a meal voucher for the 4-hour delay',
+                        arabic: 'نعتذر بصدق عن الإزعاج؛ لقد أعلن طاقم الرحلة عن تأجيل الإقلاع لمدة أربع ساعات ونحن في خدمتك.',
+                        phonetic: 'Na\'tadhiru bisidqin \'an al-iz\'aj; laqad a\'lana taqim al-rihla \'an ta\'jil al-iqla\' limuddat arba\' sa\'at wa nahnu fi khidmatik.',
+                        english: 'We sincerely apologize for the inconvenience; the crew announced a four-hour takeoff delay, and we are here to help you.',
+                        choices: [
+                            {
+                                text: 'شكراً لتفهمكم ولطفكم؛ بسبب هذا التأخير، هل يمكنني الحصول على قسيمة طعام من فضلكم؟ (Shukran litafahhumikum wa lutfikum; bisabab hadha al-ta\'khir, hal yumkinuni al-husul \'ala qasimat ta\'am min fadlikum?)',
+                                correct: true,
+                                feedback: 'Kind and clear! The service team happily issues your meal voucher right away.'
+                            },
+                            {
+                                text: 'Demand an immediate unscheduled private charter flight.',
+                                correct: false,
+                                feedback: 'Ask politely for a meal voucher during the 4-hour delay—the team is happy to assist.'
+                            }
+                        ],
+                        onComplete: () => {
+                            const vBadge = document.getElementById('wallet-voucher-badge');
+                            vBadge.textContent = 'MEAL VOUCHER ISSUED';
+                            vBadge.className = 'text-[10px] bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 px-2.5 py-0.5 rounded-full font-bold shrink-0';
+
+                            const vDetail = document.getElementById('wallet-voucher-detail');
+                            vDetail.textContent = 'KAIA 4-Hr Delay Meal Voucher ✓';
+                            vDetail.className = 'font-bold text-emerald-300';
+                        }
+                    }
+                ]
+            },
+            {
+                id: 4,
+                shortName: 'Stage 4 of 4 • Dhaka Airport (DAC) Return',
+                skyColor: 0x051c16,
+                fogColor: 0x051c16,
+                floorColor: 0x0f2922,
+                accentColor: 0x10b981,
+                checkpoints: [
+                    {
+                        id: 'dac_return_clearance',
+                        memoryId: 'dac_return',
+                        stageTag: 'Dhaka Airport (DAC) • e-Passport & Customs Green Channel',
+                        title: 'DAC Arrival Clearance • Welcome Home to Dhaka',
+                        icon: '🧳',
+                        color: 0x10b981,
+                        pos: { x: 0.0, z: -13.0 },
+                        objective: 'Walk to the Dhaka (DAC) Arrival Gate to complete e-Passport & Customs clearance',
+                        arabic: 'أهلاً بعودتك السالمة إلى الوطن، نتمنى لك رحلة موفقة؛ هل لديك ما تصرح عنه للجمارك بكل يسر؟',
+                        phonetic: 'Ahlan bi-\'awdatika as-salimah ila al-watan, natamanna laka rihlatan muwaffaqah; hal ladayka ma tusarrihu \'anhu lil-jamarik bikulli yusr?',
+                        english: 'Welcome safely back home, and wishing you all the best—do you have anything to declare to customs, easily and smoothly?',
+                        choices: [
+                            {
+                                text: 'الحمد لله على السلامة، أتمم جواز السفر الإلكتروني والجمارك بكل يسر وشكراً لكم (Alhamdulillah \'ala as-salamah, utimmu jawaz as-safar al-iliktruni wal-jamarik bikulli yusr wa shukran lakum).',
+                                correct: true,
+                                feedback: 'Alhamdulillah! Warmest welcome home to Dhaka—all 7 reps completed smoothly.'
+                            },
+                            {
+                                text: 'Leave your checked luggage behind at the carousel and exit.',
+                                correct: false,
+                                feedback: 'Collect your checked luggage kindly and complete customs smoothly before heading home.'
+                            }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        const TOTAL_REPS = STAGES.reduce((sum, s) => sum + s.checkpoints.length, 0);
+
+        // ============================================================================
+        // 6. BUILD CINEMATIC 3D ENVIRONMENT PER STAGE (OUTDOOR AIRPORT GROUNDS + CONCOURSE)
+        // ============================================================================
+        function buildStageEnvironment(stageIndex) {
+            while (envGroup.children.length > 0) {
+                envGroup.remove(envGroup.children[0]);
+            }
+            stageMarkers = [];
+            state.clickTarget = null;
+            clickMarkerRing.visible = false;
+
+            const stage = STAGES[stageIndex];
+            scene.background = new THREE.Color(stage.skyColor);
+            scene.fog = new THREE.FogExp2(stage.fogColor, 0.013);
+
+            // Expansive Outdoor Walkable Ground & Runway Apron
+            if (floorMesh) {
+                scene.remove(floorMesh);
+            }
+            floorMesh = new THREE.Mesh(
+                new THREE.PlaneGeometry(76, 84),
+                new THREE.MeshStandardMaterial({
+                    color: stage.floorColor,
+                    roughness: 0.42,
+                    metalness: 0.08
+                })
+            );
+            floorMesh.rotation.x = -Math.PI / 2;
+            floorMesh.position.set(0, 0, -14);
+            floorMesh.receiveShadow = true;
+            scene.add(floorMesh);
+
+            // Paved Walkable Promenade & Runway Strip Outside
+            const promenade = new THREE.Mesh(
+                new THREE.BoxGeometry(24, 0.05, 42),
+                new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65 })
+            );
+            promenade.position.set(0, 0.025, -10);
+            promenade.receiveShadow = true;
+            envGroup.add(promenade);
+
+            // Center Taxiway / Promenade Guide Stripes
+            for (let z = 6; z >= -26; z -= 4) {
+                const stripe = new THREE.Mesh(
+                    new THREE.PlaneGeometry(0.32, 1.8),
+                    new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+                );
+                stripe.rotation.x = -Math.PI / 2;
+                stripe.position.set(0, 0.055, z);
+                envGroup.add(stripe);
+            }
+
+            // Exterior Airport Terminal Building, Control Tower & Parked 3D Aircraft
+            const exteriorGroup = new THREE.Group();
+
+            const terminalFacade = new THREE.Mesh(
+                new THREE.BoxGeometry(22, 6.2, 4.5),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.25 })
+            );
+            terminalFacade.position.set(0, 3.1, -28.5);
+            terminalFacade.castShadow = true;
+            exteriorGroup.add(terminalFacade);
+
+            // Glowing Terminal Glass Concourse Strip
+            const glassStrip = new THREE.Mesh(
+                new THREE.BoxGeometry(18.5, 1.4, 0.25),
+                new THREE.MeshStandardMaterial({
+                    color: stage.accentColor,
+                    emissive: stage.accentColor,
+                    emissiveIntensity: 0.35,
+                    roughness: 0.15,
+                    metalness: 0.6
+                })
+            );
+            glassStrip.position.set(0, 2.2, -26.15);
+            exteriorGroup.add(glassStrip);
+
+            // Airport Air Traffic Control Tower
+            const towerShaft = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.1, 1.5, 13.5, 16),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+            );
+            towerShaft.position.set(-14.5, 6.75, -24);
+            towerShaft.castShadow = true;
+            exteriorGroup.add(towerShaft);
+
+            const towerCab = new THREE.Mesh(
+                new THREE.CylinderGeometry(2.3, 1.7, 2.2, 18),
+                new THREE.MeshStandardMaterial({
+                    color: 0x38bdf8,
+                    emissive: 0x0284c7,
+                    emissiveIntensity: 0.3,
+                    roughness: 0.2
+                })
+            );
+            towerCab.position.set(-14.5, 14.2, -24);
+            exteriorGroup.add(towerCab);
+
+            // Parked Outdoor Aircraft on the Airport Apron
+            function buildAircraft(xPos, zPos, yawRot, liveryColor) {
+                const plane = new THREE.Group();
+                plane.position.set(xPos, 1.35, zPos);
+                plane.rotation.y = yawRot;
+
+                const fuselage = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.95, 0.95, 11.5, 20),
+                    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.3 })
+                );
+                fuselage.rotation.x = Math.PI / 2;
+                fuselage.castShadow = true;
+                plane.add(fuselage);
+
+                const nose = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.95, 20, 16),
+                    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 })
+                );
+                nose.scale.set(1, 1, 1.45);
+                nose.position.z = 5.75;
+                plane.add(nose);
+
+                const wings = new THREE.Mesh(
+                    new THREE.BoxGeometry(13.5, 0.18, 2.6),
+                    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35 })
+                );
+                wings.position.z = 0.4;
+                wings.castShadow = true;
+                plane.add(wings);
+
+                const tailFin = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.25, 3.2, 2.2),
+                    new THREE.MeshStandardMaterial({ color: liveryColor, roughness: 0.3 })
+                );
+                tailFin.position.set(0, 1.7, -4.8);
+                tailFin.rotation.x = -0.25;
+                plane.add(tailFin);
+
+                return plane;
+            }
+
+            exteriorGroup.add(buildAircraft(13.5, -18, -0.45, 0x10b981));
+            exteriorGroup.add(buildAircraft(-13.5, -9, 0.55, 0xd4af37));
+
+            // Outdoor Apron Lamp Posts Flanking the Walkway
+            for (let lz = 4; lz >= -22; lz -= 6.5) {
+                [-9.5, 9.5].forEach((lx) => {
+                    const pole = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.1, 0.14, 4.4, 10),
+                        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7 })
+                    );
+                    pole.position.set(lx, 2.2, lz);
+                    exteriorGroup.add(pole);
+
+                    const lamp = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.28, 12, 12),
+                        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+                    );
+                    lamp.position.set(lx, 4.45, lz);
+                    exteriorGroup.add(lamp);
+                });
+            }
+
+            envGroup.add(exteriorGroup);
+
+            // Stage-Specific Hero Backdrop, Kaaba Courtyard, HSR Station & Airport Signboards
+            const landmarkGroup = new THREE.Group();
+            landmarkGroup.position.set(0, 0, -25);
+
+            if (stageIndex === 0) {
+                // Stage 1: Dhaka (DAC) & Madinah (MED) Aviation Terminal Signboard
+                const terminalWall = new THREE.Mesh(
+                    new THREE.BoxGeometry(12.5, 4.2, 1),
+                    new THREE.MeshStandardMaterial({ color: 0x0b1e36, roughness: 0.35 })
+                );
+                terminalWall.position.y = 2.1;
+                landmarkGroup.add(terminalWall);
+
+                const signTex = createSignTexture(
+                    "DHAKA (DAC) ✈ MADINAH (MED)",
+                    "DAC & MED AVIATION CONCOURSE",
+                    "AYHAM MOHAMMED ADYAN • 500ML CHECKED BAG & MED ARRIVAL",
+                    "#071624",
+                    "#38bdf8"
+                );
+                const signBoard = new THREE.Mesh(
+                    new THREE.BoxGeometry(9.8, 2.25, 0.3),
+                    new THREE.MeshBasicMaterial({ map: signTex })
+                );
+                signBoard.position.set(0, 3.2, 0.6);
+                landmarkGroup.add(signBoard);
+
+            } else if (stageIndex === 1) {
+                // Stage 2: 3D Kaaba with Gold Kiswah Band + Courtyard + Haramain HSR Station
+                const kaabaGroup = new THREE.Group();
+                kaabaGroup.position.set(-4.8, 0, 7.5);
+
+                // Courtyard Marble Apron
+                const courtyardPad = new THREE.Mesh(
+                    new THREE.BoxGeometry(7.2, 0.08, 7.2),
+                    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 })
+                );
+                courtyardPad.position.y = 0.04;
+                kaabaGroup.add(courtyardPad);
+
+                // Sacred Kaaba Cube
+                const kaabaCube = new THREE.Mesh(
+                    new THREE.BoxGeometry(3.4, 3.8, 3.4),
+                    new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: 0.55, metalness: 0.15 })
+                );
+                kaabaCube.position.y = 1.94;
+                kaabaCube.castShadow = true;
+                kaabaGroup.add(kaabaCube);
+
+                // Gold Kiswah Calligraphy Band
+                const kiswahGoldBand = new THREE.Mesh(
+                    new THREE.BoxGeometry(3.48, 0.42, 3.48),
+                    new THREE.MeshStandardMaterial({
+                        color: 0xd4af37,
+                        emissive: 0x78550a,
+                        emissiveIntensity: 0.45,
+                        metalness: 0.8,
+                        roughness: 0.22
+                    })
+                );
+                kiswahGoldBand.position.y = 2.82;
+                kaabaGroup.add(kiswahGoldBand);
+
+                // Gold Door Accent on Kaaba
+                const kaabaDoor = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.62, 1.35, 0.08),
+                    new THREE.MeshStandardMaterial({ color: 0xf3d26b, metalness: 0.85, roughness: 0.2 })
+                );
+                kaabaDoor.position.set(0, 1.15, 1.72);
+                kaabaGroup.add(kaabaDoor);
+
+                envGroup.add(kaabaGroup);
+
+                // Haramain High-Speed Rail (HSR) Station Train & Signboard
+                const trainBody = new THREE.Mesh(
+                    new THREE.BoxGeometry(8.5, 2.9, 3.4),
+                    new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.35, roughness: 0.2 })
+                );
+                trainBody.position.set(2.2, 1.45, 0);
+                landmarkGroup.add(trainBody);
+
+                const trainStripe = new THREE.Mesh(
+                    new THREE.BoxGeometry(8.6, 0.48, 3.5),
+                    new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.75 })
+                );
+                trainStripe.position.set(2.2, 1.35, 0);
+                landmarkGroup.add(trainStripe);
+
+                const signTex = createSignTexture(
+                    "MAKKAH COURTYARD & HSR STATION",
+                    "KAABA & HARAMAIN HIGH-SPEED RAIL",
+                    "QR PASS HHR-9042-ADYAN • EXPRESS TO JEDDAH (KAIA)"
+                );
+                const signBoard = new THREE.Mesh(
+                    new THREE.BoxGeometry(9.8, 2.25, 0.3),
+                    new THREE.MeshBasicMaterial({ map: signTex })
+                );
+                signBoard.position.set(1.5, 4.5, 0.2);
+                landmarkGroup.add(signBoard);
+
+            } else if (stageIndex === 2) {
+                // Stage 3: Jeddah Airport (KAIA) Gate B12 Terminal Wall & Delay Board
+                const gateWall = new THREE.Mesh(
+                    new THREE.BoxGeometry(13, 4.4, 1),
+                    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35 })
+                );
+                gateWall.position.y = 2.2;
+                landmarkGroup.add(gateWall);
+
+                const tailFin = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.4, 4.5, 2.8),
+                    new THREE.MeshStandardMaterial({ color: 0x065f46, metalness: 0.4 })
+                );
+                tailFin.position.set(4.5, 5.2, -2.5);
+                tailFin.rotation.x = -0.25;
+                landmarkGroup.add(tailFin);
+
+                const signTex = createSignTexture(
+                    "JEDDAH AIRPORT (KAIA) • GATE B12",
+                    "BOARDING CHECK & 4-HR DELAY DESK",
+                    "AYHAM MOHAMMED ADYAN • PASSPORT & MEAL VOUCHER",
+                    "#0f172a",
+                    "#38bdf8"
+                );
+                const gateScreen = new THREE.Mesh(
+                    new THREE.BoxGeometry(9.8, 2.3, 0.3),
+                    new THREE.MeshBasicMaterial({ map: signTex })
+                );
+                gateScreen.position.set(0, 3.2, 0.6);
+                landmarkGroup.add(gateScreen);
+
+            } else {
+                // Stage 4: Dhaka Airport (DAC) Welcome Arch & Return Signboard
+                const arch = new THREE.Mesh(
+                    new THREE.TorusGeometry(4.6, 0.48, 14, 36, Math.PI),
+                    new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x065f46, emissiveIntensity: 0.45 })
+                );
+                arch.position.y = 0.5;
+                landmarkGroup.add(arch);
+
+                const signTex = createSignTexture(
+                    "DHAKA AIRPORT (DAC) • WELCOME HOME",
+                    "স্বাগতম ঢাকা • E-PASSPORT & CUSTOMS",
+                    "AYHAM MOHAMMED ADYAN • FULL CIRCUIT COMPLETE",
+                    "#031d16",
+                    "#d4af37"
+                );
+                const dhakaBoard = new THREE.Mesh(
+                    new THREE.BoxGeometry(10.2, 2.3, 0.3),
+                    new THREE.MeshBasicMaterial({ map: signTex })
+                );
+                dhakaBoard.position.set(0, 4.6, 0.4);
+                landmarkGroup.add(dhakaBoard);
+            }
+            envGroup.add(landmarkGroup);
+
+            // Build Interactive Checkpoints for this Stage
+            stage.checkpoints.forEach((cp, idx) => {
+                const cpGroup = new THREE.Group();
+                cpGroup.position.set(cp.pos.x, 0, cp.pos.z);
+
+                // Luxury Counter Desk
+                const desk = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.6, 1.12, 1.25),
+                    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35 })
+                );
+                desk.position.y = 0.56;
+                desk.castShadow = true;
+                cpGroup.add(desk);
+
+                const deskTop = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.75, 0.15, 1.4),
+                    new THREE.MeshStandardMaterial({ color: cp.color, metalness: 0.55, roughness: 0.2 })
+                );
+                deskTop.position.y = 1.18;
+                cpGroup.add(deskTop);
+
+                // NPC Officer behind desk
+                const npcBody = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.28, 0.34, 1.12, 16),
+                    new THREE.MeshStandardMaterial({ color: stageIndex === 2 ? 0x064e3b : 0x1e293b })
+                );
+                npcBody.position.set(0, 1.16, -0.78);
+                cpGroup.add(npcBody);
+
+                const npcHead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), skinMat);
+                npcHead.position.set(0, 1.92, -0.78);
+                cpGroup.add(npcHead);
+
+                // Glowing Floor Target Ring
+                const ring = new THREE.Mesh(
+                    new THREE.RingGeometry(1.2, 1.52, 36),
+                    new THREE.MeshBasicMaterial({ color: cp.color, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
+                );
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.set(0, 0.03, 1.45);
+                cpGroup.add(ring);
+
+                // Floating Diamond Waypoint Beacon
+                const beacon = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(0.44, 0),
+                    new THREE.MeshStandardMaterial({
+                        color: cp.color,
+                        emissive: cp.color,
+                        emissiveIntensity: 0.65,
+                        roughness: 0.2
+                    })
+                );
+                beacon.position.set(0, 2.85, 0);
+                cpGroup.add(beacon);
+
+                envGroup.add(cpGroup);
+                stageMarkers.push({
+                    group: cpGroup,
+                    ring,
+                    beacon,
+                    data: cp,
+                    index: idx,
+                    completed: false
+                });
+            });
+
+            // Reset Pilgrim Avatar at entrance of concourse
+            playerGroup.position.set(0, 0, 2.8);
+            playerGroup.rotation.y = Math.PI;
+            updateHUD();
+        }
+
+        // ============================================================================
+        // 7. HUD, PHRASEBOOK & DIALOGUE CONTROLLER
+        // ============================================================================
+        function populatePhrasebook() {
+            const list = document.getElementById('phrasebook-list');
+            list.innerHTML = '';
+            STAGES.forEach((st) => {
+                st.checkpoints.forEach((cp) => {
+                    const card = document.createElement('div');
+                    card.className = "bg-black/40 border border-white/10 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+                    card.innerHTML = `
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">${cp.stageTag}</div>
+                            <div class="arabic-text text-xl text-white font-bold mt-0.5">${cp.arabic}</div>
+                            <div class="text-xs italic text-emerald-300">${cp.phonetic}</div>
+                            <div class="text-xs text-slate-300 mt-1">${cp.title}</div>
+                        </div>
+                        <button class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer self-start sm:self-center">
+                            <span>🔊</span> Play Audio
+                        </button>
+                    `;
+                    card.querySelector('button').addEventListener('click', () => sound.speakArabic(cp.arabic));
+                    list.appendChild(card);
+                });
+            });
+        }
+
+        function updateHUD() {
+            const stage = STAGES[state.stageIdx];
+            const cp = stage.checkpoints[state.checkpointIdx];
+
+            document.getElementById('hud-stage-badge').textContent = stage.id;
+            document.getElementById('hud-location-label').textContent = stage.shortName;
+            document.getElementById('hud-objective-text').textContent = cp ? cp.objective : "Proceeding to next terminal...";
+            document.getElementById('hud-score').textContent = `${state.score} pts`;
+            document.getElementById('hud-progress').textContent = `${state.repsCompleted} / ${TOTAL_REPS}`;
+
+            const pct = Math.min(100, Math.max(8, Math.round((state.repsCompleted / TOTAL_REPS) * 100)));
+            document.getElementById('hud-progress-bar').style.width = `${pct}%`;
+            updateMemoryCounter();
+        }
+
+        function openCheckpointDialogue(marker) {
+            if (state.isDialogueOpen) return;
+            state.isDialogueOpen = true;
+            state.autoWalk = false;
+            state.clickTarget = null;
+            clickMarkerRing.visible = false;
+            state.activeCheckpoint = marker;
+
+            const cp = marker.data;
+            if (cp.memoryId) {
+                unlockMemory(cp.memoryId);
+            }
+            document.getElementById('proximity-prompt').classList.add('hidden');
+            document.getElementById('dialogue-modal').classList.remove('hidden');
+
+            document.getElementById('dlg-npc-icon').textContent = cp.icon;
+            document.getElementById('dlg-stage-tag').textContent = cp.stageTag;
+            document.getElementById('dlg-npc-name').textContent = cp.title;
+            document.getElementById('dlg-arabic-prompt').textContent = cp.arabic;
+            document.getElementById('dlg-phonetic-prompt').textContent = cp.phonetic;
+            document.getElementById('dlg-english-prompt').textContent = cp.english;
+
+            const feedbackEl = document.getElementById('dlg-feedback');
+            feedbackEl.classList.add('hidden');
+            document.getElementById('dlg-continue-wrap').classList.add('hidden');
+
+            const choicesContainer = document.getElementById('dlg-choices');
+            choicesContainer.innerHTML = '';
+
+            cp.choices.forEach((choice) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-3.5 sm:p-4 rounded-2xl bg-white/5 hover:bg-amber-400/15 border border-white/15 hover:border-amber-400/60 text-sm sm:text-base text-white font-medium transition cursor-pointer";
+                btn.textContent = choice.text;
+
+                btn.addEventListener('click', () => {
+                    feedbackEl.classList.remove('hidden');
+                    if (choice.correct) {
+                        sound.playSuccess();
+                        spawnCelebrationBurst(marker.data.pos.x, 1.5, marker.data.pos.z, marker.data.color);
+                        feedbackEl.className = "mt-3 rounded-2xl p-3.5 text-sm font-medium border bg-emerald-950/95 border-emerald-400 text-emerald-200";
+                        feedbackEl.textContent = "✅ " + choice.feedback;
+
+                        Array.from(choicesContainer.children).forEach(b => {
+                            b.disabled = true;
+                            b.classList.add('opacity-60', 'cursor-not-allowed');
+                        });
+                        btn.classList.remove('opacity-60');
+                        btn.classList.add('border-emerald-400', 'bg-emerald-500/20');
+
+                        if (!marker.completed) {
+                            marker.completed = true;
+                            state.score += 25;
+                            state.repsCompleted += 1;
+                            marker.beacon.material.color.setHex(0x10b981);
+                            marker.ring.material.color.setHex(0x10b981);
+                            if (cp.onComplete) cp.onComplete();
+                            updateHUD();
+                        }
+
+                        document.getElementById('dlg-continue-wrap').classList.remove('hidden');
+                    } else {
+                        sound.playError();
+                        state.score = Math.max(50, state.score - 5);
+                        updateHUD();
+                        feedbackEl.className = "mt-3 rounded-2xl p-3.5 text-sm font-medium border bg-red-950/95 border-red-400 text-red-200";
+                        feedbackEl.textContent = "⚠️ " + choice.feedback;
+                    }
+                });
+
+                choicesContainer.appendChild(btn);
+            });
+
+            sound.speakArabic(cp.arabic);
+        }
+
+        function advanceAfterDialogue() {
+            document.getElementById('dialogue-modal').classList.add('hidden');
+            state.isDialogueOpen = false;
+
+            const currentStage = STAGES[state.stageIdx];
+            if (state.checkpointIdx + 1 < currentStage.checkpoints.length) {
+                state.checkpointIdx += 1;
+                updateHUD();
+            } else if (state.stageIdx + 1 < STAGES.length) {
+                state.stageIdx += 1;
+                state.checkpointIdx = 0;
+                sound.playSuccess();
+                buildStageEnvironment(state.stageIdx);
+            } else {
+                state.isGameOver = true;
+                sound.playSuccess();
+                document.getElementById('final-score').textContent = `${state.score} pts`;
+                document.getElementById('final-reps').textContent = `${state.repsCompleted} / ${TOTAL_REPS} Mastered`;
+                document.getElementById('victory-screen').classList.remove('hidden');
+            }
+        }
+
+        // ============================================================================
+        // 8. INPUT HANDLING (KEYBOARD, CLICK-TO-MOVE RAYCASTER, ORBIT DRAG, D-PAD)
+        // ============================================================================
+        const raycaster = new THREE.Raycaster();
+        const pointerNDC = new THREE.Vector2();
+
+        window.addEventListener('keydown', (e) => {
+            const k = e.key.toLowerCase();
+            if (k === 'w' || e.key === 'ArrowUp') { state.keys.up = true; state.autoWalk = false; state.clickTarget = null; }
+            if (k === 's' || e.key === 'ArrowDown') { state.keys.down = true; state.autoWalk = false; state.clickTarget = null; }
+            if (k === 'a' || e.key === 'ArrowLeft') { state.keys.left = true; state.autoWalk = false; state.clickTarget = null; }
+            if (k === 'd' || e.key === 'ArrowRight') { state.keys.right = true; state.autoWalk = false; state.clickTarget = null; }
+            if ((k === 'e' || e.key === 'Enter') && !state.isDialogueOpen && state.activeCheckpoint) {
+                openCheckpointDialogue(state.activeCheckpoint);
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            const k = e.key.toLowerCase();
+            if (k === 'w' || e.key === 'ArrowUp') state.keys.up = false;
+            if (k === 's' || e.key === 'ArrowDown') state.keys.down = false;
+            if (k === 'a' || e.key === 'ArrowLeft') state.keys.left = false;
+            if (k === 'd' || e.key === 'ArrowRight') state.keys.right = false;
+        });
+
+        const domElem = renderer.domElement;
+        domElem.addEventListener('mousedown', (e) => {
+            state.isDragging = true;
+            state.dragDistance = 0;
+            state.prevMouse = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (state.isDragging && state.dragDistance < 6 && state.isGameStarted && !state.isDialogueOpen && !state.isGameOver && floorMesh) {
+                // Click-to-move on floor
+                pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+                pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                raycaster.setFromCamera(pointerNDC, camera);
+                const hits = raycaster.intersectObject(floorMesh);
+                if (hits.length > 0) {
+                    const pt = hits[0].point;
+                    const clampedX = Math.max(-18, Math.min(18, pt.x));
+                    const clampedZ = Math.max(-25.5, Math.min(14, pt.z));
+                    state.clickTarget = { x: clampedX, z: clampedZ };
+                    state.autoWalk = false;
+                    clickMarkerRing.position.set(clampedX, 0.03, clampedZ);
+                    clickMarkerRing.visible = true;
+                }
+            }
+            state.isDragging = false;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!state.isDragging) return;
+            const dx = e.clientX - state.prevMouse.x;
+            const dy = e.clientY - state.prevMouse.y;
+            state.dragDistance += Math.hypot(dx, dy);
+            state.cameraYaw -= dx * 0.006;
+            state.cameraPitch = Math.max(0.15, Math.min(0.85, state.cameraPitch + dy * 0.005));
+            state.prevMouse = { x: e.clientX, y: e.clientY };
+        });
+
+        domElem.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                state.isDragging = true;
+                state.prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }
+        }, { passive: true });
+        domElem.addEventListener('touchend', () => { state.isDragging = false; });
+        domElem.addEventListener('touchmove', (e) => {
+            if (!state.isDragging || e.touches.length !== 1) return;
+            const dx = e.touches[0].clientX - state.prevMouse.x;
+            const dy = e.touches[0].clientY - state.prevMouse.y;
+            state.cameraYaw -= dx * 0.007;
+            state.cameraPitch = Math.max(0.15, Math.min(0.85, state.cameraPitch + dy * 0.005));
+            state.prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }, { passive: true });
+
+        function bindPadButton(id, keyProp) {
+            const el = document.getElementById(id);
+            const start = (e) => { e.preventDefault(); state.keys[keyProp] = true; state.autoWalk = false; state.clickTarget = null; };
+            const end = (e) => { e.preventDefault(); state.keys[keyProp] = false; };
+            el.addEventListener('mousedown', start);
+            el.addEventListener('mouseup', end);
+            el.addEventListener('mouseleave', end);
+            el.addEventListener('touchstart', start, { passive: false });
+            el.addEventListener('touchend', end, { passive: false });
+        }
+        bindPadButton('pad-up', 'up');
+        bindPadButton('pad-down', 'down');
+        bindPadButton('pad-left', 'left');
+        bindPadButton('pad-right', 'right');
+
+        // UI Modal & Action Listeners
+        document.getElementById('btn-start-game').addEventListener('click', () => {
+            sound.init();
+            sound.playSuccess();
+            state.isGameStarted = true;
+            document.getElementById('intro-screen').classList.add('hidden');
+        });
+
+        const testStepBtn = document.getElementById('btn-test-step');
+        if (testStepBtn) {
+            testStepBtn.addEventListener('click', () => {
+                sound.init();
+                if (!state.isGameStarted) {
+                    state.isGameStarted = true;
+                    document.getElementById('intro-screen').classList.add('hidden');
+                }
+                if (state.isGameOver || state.isDialogueOpen) return;
+                const marker = stageMarkers[state.checkpointIdx];
+                if (marker) {
+                    playerGroup.position.set(marker.data.pos.x, 0, marker.data.pos.z + 1.45);
+                    openCheckpointDialogue(marker);
+                }
+            });
+        }
+
+        document.getElementById('btn-restart-game').addEventListener('click', () => {
+            state.stageIdx = 0;
+            state.checkpointIdx = 0;
+            state.score = 100;
+            state.repsCompleted = 0;
+            state.isGameOver = false;
+            unlockedMemories.clear();
+            renderMemoriesGrid();
+            updateMemoryCounter();
+
+            const lugEl = document.getElementById('wallet-luggage-status');
+            lugEl.textContent = "Pending Hotel Check-In";
+            lugEl.className = "inline-block px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-xs font-extrabold text-amber-300";
+
+            const nusukStatusEl = document.getElementById('wallet-nusuk-status');
+            nusukStatusEl.textContent = "READY TO SCAN";
+            nusukStatusEl.className = "px-2.5 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-400/50 text-[10px] font-bold text-emerald-300 shrink-0";
+
+            const vBadge = document.getElementById('wallet-voucher-badge');
+            vBadge.textContent = "NO VOUCHER YET";
+            vBadge.className = "text-[10px] bg-amber-500/20 border border-amber-400/40 text-amber-200 px-2.5 py-0.5 rounded-full font-bold shrink-0";
+
+            const vDetail = document.getElementById('wallet-voucher-detail');
+            vDetail.textContent = "Pending Gate B12 Check";
+            vDetail.className = "font-bold text-amber-300";
+
+            document.getElementById('victory-screen').classList.add('hidden');
+            buildStageEnvironment(0);
+        });
+
+        document.getElementById('btn-interact').addEventListener('click', () => {
+            if (state.activeCheckpoint) {
+                openCheckpointDialogue(state.activeCheckpoint);
+            }
+        });
+
+        document.getElementById('btn-dlg-continue').addEventListener('click', advanceAfterDialogue);
+
+        document.getElementById('btn-speak-arabic').addEventListener('click', () => {
+            if (state.activeCheckpoint) {
+                sound.speakArabic(state.activeCheckpoint.data.arabic);
+            }
+        });
+
+        document.getElementById('btn-auto-walk').addEventListener('click', () => {
+            if (!state.isDialogueOpen && !state.isGameOver) {
+                state.autoWalk = true;
+                state.clickTarget = null;
+                clickMarkerRing.visible = false;
+            }
+        });
+
+        document.getElementById('btn-toggle-wallet').addEventListener('click', () => {
+            document.getElementById('wallet-drawer').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-wallet').addEventListener('click', () => {
+            document.getElementById('wallet-drawer').classList.add('hidden');
+        });
+
+        document.getElementById('btn-toggle-memories').addEventListener('click', () => {
+            renderMemoriesGrid();
+            document.getElementById('memories-modal').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-memories').addEventListener('click', () => {
+            document.getElementById('memories-modal').classList.add('hidden');
+        });
+
+        document.getElementById('btn-toggle-phrasebook').addEventListener('click', () => {
+            document.getElementById('phrasebook-modal').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-phrasebook').addEventListener('click', () => {
+            document.getElementById('phrasebook-modal').classList.add('hidden');
+        });
+
+        document.getElementById('btn-toggle-sound').addEventListener('click', () => {
+            sound.enabled = !sound.enabled;
+            document.getElementById('icon-sound-on').classList.toggle('hidden', !sound.enabled);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', sound.enabled);
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // ============================================================================
+        // 9. MAIN ANIMATION & MOVEMENT LOOP
+        // ============================================================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            // Animate Checkpoint Beacons & Rings
+            stageMarkers.forEach((m, idx) => {
+                m.beacon.rotation.y += dt * 1.9;
+                m.beacon.position.y = 2.85 + Math.sin(elapsed * 3.2 + idx) * 0.16;
+                const pulse = 1 + Math.sin(elapsed * 4 + idx) * 0.08;
+                m.ring.scale.set(pulse, pulse, 1);
+            });
+
+            // Animate Celebration Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.life -= dt * 1.15;
+                if (p.life <= 0) {
+                    scene.remove(p.mesh);
+                    particles.splice(i, 1);
+                } else {
+                    p.vy -= 9.8 * dt;
+                    p.mesh.position.x += p.vx * dt;
+                    p.mesh.position.y += p.vy * dt;
+                    p.mesh.position.z += p.vz * dt;
+                    p.mesh.rotation.x += dt * 5;
+                    p.mesh.rotation.y += dt * 5;
+                    p.mesh.scale.setScalar(Math.max(0.01, p.life));
+                }
+            }
+
+            if (state.isGameStarted && !state.isDialogueOpen && !state.isGameOver) {
+                const moveSpeed = 10.5;
+                let moveX = 0;
+                let moveZ = 0;
+
+                const targetMarker = stageMarkers[state.checkpointIdx];
+
+                if (state.autoWalk && targetMarker) {
+                    const tx = targetMarker.data.pos.x;
+                    const tz = targetMarker.data.pos.z + 1.45;
+                    const dx = tx - playerGroup.position.x;
+                    const dz = tz - playerGroup.position.z;
+                    const dist = Math.hypot(dx, dz);
+
+                    if (dist > 0.35) {
+                        moveX = (dx / dist) * moveSpeed * dt;
+                        moveZ = (dz / dist) * moveSpeed * dt;
+                    } else {
+                        state.autoWalk = false;
+                        openCheckpointDialogue(targetMarker);
+                    }
+                } else if (state.clickTarget) {
+                    const dx = state.clickTarget.x - playerGroup.position.x;
+                    const dz = state.clickTarget.z - playerGroup.position.z;
+                    const dist = Math.hypot(dx, dz);
+                    if (dist > 0.25) {
+                        moveX = (dx / dist) * moveSpeed * dt;
+                        moveZ = (dz / dist) * moveSpeed * dt;
+                    } else {
+                        state.clickTarget = null;
+                        clickMarkerRing.visible = false;
+                    }
+                } else {
+                    let forward = 0;
+                    let strafe = 0;
+                    if (state.keys.up) forward -= 1;
+                    if (state.keys.down) forward += 1;
+                    if (state.keys.left) strafe -= 1;
+                    if (state.keys.right) strafe += 1;
+
+                    if (forward !== 0 || strafe !== 0) {
+                        const len = Math.hypot(forward, strafe);
+                        forward /= len;
+                        strafe /= len;
+
+                        const sinY = Math.sin(state.cameraYaw);
+                        const cosY = Math.cos(state.cameraYaw);
+                        moveX = (strafe * cosY + forward * sinY) * moveSpeed * dt;
+                        moveZ = (forward * cosY - strafe * sinY) * moveSpeed * dt;
+                    }
+                }
+
+                // Apply Movement & Walking Stride Animation
+                if (moveX !== 0 || moveZ !== 0) {
+                    playerGroup.position.x = Math.max(-18, Math.min(18, playerGroup.position.x + moveX));
+                    playerGroup.position.z = Math.max(-25.5, Math.min(14, playerGroup.position.z + moveZ));
+                    playerGroup.rotation.y = Math.atan2(moveX, moveZ);
+                    playerGroup.position.y = Math.abs(Math.sin(elapsed * 12)) * 0.08;
+                    suitcaseGroup.rotation.z = Math.sin(elapsed * 12) * 0.04;
+                } else {
+                    playerGroup.position.y = 0;
+                    suitcaseGroup.rotation.z = 0;
+                }
+
+                // Proximity Check with Active Checkpoint (generous radius for easy play)
+                if (targetMarker) {
+                    const distToCp = Math.hypot(
+                        playerGroup.position.x - targetMarker.data.pos.x,
+                        playerGroup.position.z - (targetMarker.data.pos.z + 1.45)
+                    );
+                    const promptEl = document.getElementById('proximity-prompt');
+                    if (distToCp < 3.6) {
+                        state.activeCheckpoint = targetMarker;
+                        document.getElementById('proximity-label').textContent = targetMarker.data.title.split('•')[0].trim();
+                        promptEl.classList.remove('hidden');
+                    } else {
+                        state.activeCheckpoint = null;
+                        promptEl.classList.add('hidden');
+                    }
+                }
+            }
+
+            // Smooth Third-Person Follow Camera
+            const camDist = 7.4;
+            const targetCamX = playerGroup.position.x + Math.sin(state.cameraYaw) * camDist * Math.cos(state.cameraPitch);
+            const targetCamY = playerGroup.position.y + 1.9 + Math.sin(state.cameraPitch) * camDist;
+            const targetCamZ = playerGroup.position.z + Math.cos(state.cameraYaw) * camDist * Math.cos(state.cameraPitch);
+
+            camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), 0.12);
+            camera.lookAt(playerGroup.position.x, playerGroup.position.y + 1.3, playerGroup.position.z - 1.5);
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            renderMemoriesGrid();
+            updateMemoryCounter();
+            populatePhrasebook();
+            buildStageEnvironment(0);
+            animate();
+        };
+    </script>
+</body>
+</html>
